@@ -1,0 +1,34 @@
+{
+  "name": "goal-tracker",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "test:evolu": "node scripts/run-evolu-contract.mjs",
+    "check:static": "node scripts/check-static-hosting.mjs",
+    "dev": "vite",
+    "build": "vite build",
+    "test:app": "node scripts/run-app-e2e.mjs"
+  },
+  "dependencies": {
+    "@evolu/common": "8.30.0",
+    "@evolu/web": "3.9.1",
+    "@noble/hashes": "^2.5.1",
+    "@types/node": "^26.6.12",
+    "fractional-indexing": "^4.0.0",
+    "preact": "11.3.0",
+    "saxes": "6.0.0",
+    "typescript": "~5.9.3",
+    "vitest": "^4.0.18"
+  },
+  "devDependencies": {
+    "@evolu/nodejs": "4.6.1",
+    "@evolu/relay": "^4.3.7",
+    "playwright-core": "^1.66.1",
+    "vite": "^8.4.4"
+  }
+}

@@ -1,0 +1,19 @@
+# Render blueprint for the free, no-disk relay. NOT yet run on Render (needs the owner's account and a GitHub copy
+# of this repo); the field names follow Render's blueprint format and should be checked on first deploy.
+services:
+  - type: web
+    name: goal-tracker-relay
+    runtime: node
+    plan: free
+    rootDir: relay
+    buildCommand: npm ci --omit=dev
+    startCommand: node server.ts
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 24.22.2
+      - key: ALLOWED_OWNER_IDS
+        sync: false
+      # A personal tracker needs a few MiB; this stops a stranger who learns your owner id from filling the relay.
+      - key: EVOLU_RELAY_MAX_OWNER_BYTES
+        value: 500MiB
