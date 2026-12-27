@@ -132,6 +132,11 @@ describe('parseApple: heart rate', () => {
     expect(run.traces.hr.at(-1)).toEqual({ t: 1800, bpm: 145 })
     expect(run.traces.recovery).toEqual([{ t: 60, bpm: 127 }])
   })
+  it('retains recovery from the named source when no source has workout readings', async () => {
+    const records = hrRecord(1850, 101, 'Phone') + hrRecord(1860, 127)
+    const run = (await parse(wrap(records + workout()))).runs[0]!
+    expect(run.traces).toEqual({ hr: [], recovery: [{ t: 60, bpm: 127 }] })
+  })
   it('chooses workout time covered over the number of clustered readings', async () => {
     const partial = Array.from({ length: 401 }, (_, i) => hrRecord(i, 130))
     const complete = Array.from({ length: 181 }, (_, i) => hrRecord(i * 10, 145, 'Workout sensor'))

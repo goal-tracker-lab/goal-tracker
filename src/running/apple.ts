@@ -155,7 +155,8 @@ function chooseHeartRate(run: AppleRun) {
     return { name, hr, recovery: points.recovery, covered: coveredHrSeconds(hr, elapsed, maxGap(run)) }
   })
   const own = sources.find(source => source.name === run.source)
-  const best = sources.sort((a, b) => b.covered - a.covered || b.hr.length - a.hr.length)[0]
+  const best = sources.filter(source => source.hr.length > 0)
+    .sort((a, b) => b.covered - a.covered || b.hr.length - a.hr.length)[0]
   const required = minimumHrCoverage * elapsed
   // Keep a workout's source when it provides usable readings unless another source clearly fills its gaps.
   // Recovery readings never count as evidence of in-workout coverage.
