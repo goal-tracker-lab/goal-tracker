@@ -65,3 +65,15 @@ html:has(input:is(:not([type]), [type=text], [type=url], [type=search], [type=nu
 }
 .toast.off { opacity: 0; translate: 0 8px; transition-duration: var(--dur-fast); }
 @starting-style { .toast { opacity: 0; translate: 0 18px; } }
+
+.update-region {
+  position: fixed; z-index: 35; bottom: calc(var(--tab-h) + var(--safe-bottom) + 20px);
+  inset-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+  display: flex; justify-content: center; pointer-events: none;
+}
+.update-banner {
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px;
+  padding: 8px 12px; max-width: 100%; border-radius: var(--r-card); background: var(--sheet);
+  border: 1px solid var(--line-strong); font-size: .875rem; font-weight: 650; pointer-events: auto;
+}
+.update-banner button { width: auto; margin: 0; min-height: 44px; padding: 8px 12px; }

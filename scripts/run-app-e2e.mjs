@@ -609,6 +609,45 @@ try {
     })
   }
 
+  await test('returning to the app finds an update and applies it only when requested', async () => {
+    const workerPath = join(dist, 'sw.js')
+    const indexPath = join(dist, 'index.html')
+    const worker = readFileSync(workerPath, 'utf8')
+    const index = readFileSync(indexPath, 'utf8')
+    const revised = worker.replace(/(const CACHE = CACHE_PREFIX \+ '[a-f0-9]+)'/, "$1-test'")
+    assert(revised !== worker, 'fixture changes the service worker precache version')
+    const second = await b.context.newPage()
+    try {
+      await second.goto(siteB.url)
+      await second.getByTestId('counts').waitFor()
+      await second.evaluate(() => { window.__sameDocument = true })
+      await b.page.bringToFront()
+      await b.page.waitForFunction(() => !!navigator.serviceWorker.controller)
+      await b.page.evaluate(() => { window.__sameDocument = true })
+      assert(await b.page.getByRole('button', { name: 'Update now' }).count() === 0, 'no update on the current version')
+
+      writeFileSync(indexPath, index.replace('<title>Goal Tracker</title>', '<title>Goal Tracker updated</title>'))
+      writeFileSync(workerPath, revised)
+      await b.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+      const update = b.page.getByRole('button', { name: 'Update now' })
+      await update.waitFor({ timeout: 15_000 })
+      assert(await b.page.evaluate(() => window.__sameDocument === true), 'the new worker waits while the user is working')
+
+      // The new shell was cached at install, so applying also works if the host goes down now.
+      siteB.pages = '503'
+      await update.click()
+      await b.page.waitForFunction(() => document.title === 'Goal Tracker updated', null, { timeout: 20_000 })
+      await b.page.getByTestId('counts').waitFor()
+      assert(await b.page.evaluate(() => window.__sameDocument === undefined), 'Update now reloads the requesting document')
+      assert(await second.evaluate(() => window.__sameDocument === true), 'other tabs keep their open document')
+    } finally {
+      siteB.pages = 'ok'
+      writeFileSync(workerPath, worker)
+      writeFileSync(indexPath, index)
+      await second.close()
+    }
+  })
+
   for (const device of [a, b]) {
     await test('no content security policy violations on a device', async () => {
       const seen = await device.page.evaluate(() => window.__csp)

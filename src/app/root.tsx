@@ -7,6 +7,7 @@ import { describeError } from './format.ts'
 import { Shell } from './screens/shell.tsx'
 import { Welcome } from './screens/welcome.tsx'
 import { Damaged } from './screens/damaged.tsx'
+import { AppUpdate } from './update.tsx'
 
 type Boot =
   | { state: 'welcome' }
@@ -16,7 +17,7 @@ type Boot =
   | { state: 'ready'; context: AppContext }
 
 export function Root() {
-  return <><Atmosphere /><Screens /></>
+  return <><Atmosphere /><Screens /><AppUpdate /></>
 }
 
 function Screens() {
