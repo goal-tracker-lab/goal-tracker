@@ -1,0 +1,67 @@
+/* ---- atmosphere: soft coloured light behind everything ----
+   The top ~70px stays flat so iOS colours the status bar from a plain strip (it samples the top of the page). */
+.atmos { position: fixed; inset: 0; z-index: 0; background: var(--bg); pointer-events: none; overflow: hidden; }
+.atmos i { position: absolute; inset: 0; -webkit-mask-image: linear-gradient(transparent 70px, #000 200px); mask-image: linear-gradient(transparent 70px, #000 200px); }
+.atmos .g1 { background: radial-gradient(75% 36% at 10% 240px, var(--glow-1), transparent 72%); }
+.atmos .g2 { background: radial-gradient(60% 30% at 105% 340px, var(--glow-2), transparent 74%); }
+.atmos .g3 { background: radial-gradient(90% 26% at 50% 104%, var(--glow-3), transparent 72%); -webkit-mask-image: none; mask-image: none; }
+html { transition: --glow-1 1.4s var(--ease-out), --glow-2 1.4s var(--ease-out); }
+
+/* ---- top bar and large title ---- */
+.top { position: sticky; top: 0; z-index: 20; margin: 0 -16px; padding: var(--safe-top) 16px 0; }
+.top::before {
+  content: ''; position: absolute; inset: 0 0 -14px; z-index: -1; pointer-events: none;
+  background: linear-gradient(var(--bg) calc(100% - 14px), transparent); opacity: .96;
+}
+.top-bar { height: 52px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.top-title { font-weight: 650; font-size: 1.0625rem; opacity: 0; max-width: 56vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top-bar button.back { justify-self: start; margin-left: -10px; }
+button.back { width: auto; min-height: 44px; margin: 0; padding: 6px 10px; display: inline-flex; align-items: center; gap: 2px; background: transparent; border: 0; color: var(--accent); font-weight: 600; }
+button.back svg { margin-left: -4px; }
+.large { min-height: 64px; padding: 2px 0 18px; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.large .actions { display: flex; gap: 8px; flex: none; }
+.large .actions button { width: auto; margin: 0; min-height: 44px; padding: 9px 16px; }
+
+@supports (animation-timeline: scroll()) {
+  .top::before { opacity: 0; animation: top-in linear both; animation-timeline: scroll(root); animation-range: 0 48px; }
+  .top-title { animation: title-in linear both; animation-timeline: scroll(root); animation-range: 44px 84px; }
+  .atmos i { animation: drift linear both; animation-timeline: scroll(root); animation-range: 0 700px; }
+  @keyframes top-in { to { opacity: .96; } }
+  @keyframes title-in { to { opacity: 1; } }
+  @keyframes drift { to { translate: 0 -70px; } }
+}
+
+/* ---- floating tab bar: the one place glass is used ---- */
+.tabs {
+  position: fixed; z-index: 30; left: max(14px, env(safe-area-inset-left)); right: max(14px, env(safe-area-inset-right)); bottom: calc(10px + var(--safe-bottom)); max-width: 30rem; margin: 0 auto;
+  height: var(--tab-h); padding: 5px; display: grid; grid-template-columns: repeat(5, 1fr); border-radius: 32px; --i: 0;
+  background: var(--chrome); border: 1px solid var(--line); box-shadow: 0 12px 34px rgba(0, 0, 0, .45);
+  -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%);
+  transition: translate var(--dur-slow) var(--spring-smooth);
+}
+.tabs .pill {
+  position: absolute; top: 5px; bottom: 5px; left: 5px; width: calc((100% - 10px) / 5); border-radius: 27px;
+  background: rgba(110, 231, 196, .15); translate: calc(var(--i) * 100%) 0;
+  transition: translate var(--dur-slow) var(--spring-snappy);
+}
+.tabs button {
+  position: relative; z-index: 1; margin: 0; min-height: 0; padding: 0; border: 0; border-radius: 27px; background: transparent;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  font-size: .6875rem; font-weight: 650; color: var(--muted); letter-spacing: .01em;
+}
+.tabs button svg { width: 24px; height: 24px; }
+.tabs button[aria-current='page'] { color: var(--accent); }
+.tabs button:active { scale: .92; }
+/* Typing: the bar steps aside like the system's does. */
+html:has(input:is(:not([type]), [type=text], [type=url], [type=search], [type=number], [type=email], [type=tel]):focus, textarea:focus) .tabs { translate: 0 160%; }
+
+/* ---- toast ---- */
+.toast-region { position: fixed; z-index: 40; left: 0; right: 0; bottom: calc(var(--tab-h) + var(--safe-bottom) + 24px); display: flex; justify-content: center; pointer-events: none; }
+.toast {
+  max-width: calc(100% - 32px); padding: 12px 20px; border-radius: var(--r-pill); font-weight: 650; text-align: center;
+  background: var(--chrome); border: 1px solid var(--line-strong); box-shadow: 0 10px 28px rgba(0, 0, 0, .45);
+  -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%);
+  transition: opacity var(--dur-std) var(--ease-out), translate var(--dur-slow) var(--spring-snappy);
+}
+.toast.off { opacity: 0; translate: 0 8px; transition-duration: var(--dur-fast); }
+@starting-style { .toast { opacity: 0; translate: 0 18px; } }

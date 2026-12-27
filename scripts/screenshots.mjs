@@ -23,7 +23,7 @@ const context = await webkit.launchPersistentContext(join(work, 'profile'), {
   executablePath: join(cache, dir, 'pw_run.sh'), viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: process.env.DARK ? 'dark' : 'light',
 })
 const page = await context.newPage()
-const shot = async name => { await page.waitForTimeout(250); await page.screenshot({ path: join(out, name + '.png'), fullPage: !!process.env.FULL }) }
+const shot = async name => { await page.waitForTimeout(Number(process.env.WAIT ?? 250)); await page.screenshot({ path: join(out, name + '.png'), fullPage: !!process.env.FULL }) }
 try {
   await page.goto(site.url)
   await shot('01-welcome')
@@ -48,6 +48,7 @@ try {
   })) } }))
   await page.getByRole('button', { name: 'Runs', exact: true }).click()
   await shot('05-runs-empty')
+  await page.getByRole('button', { name: 'Import', exact: true }).click()
   await page.getByTestId('import-file').setInputFiles(file)
   await page.getByTestId('import-message').filter({ hasText: 'Added 7 runs' }).waitFor({ timeout: 30_000 })
   await shot('06-runs')
@@ -76,6 +77,19 @@ try {
   await shot('13-home')
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await shot('14-settings')
+  if (process.env.MIDVT) {
+    // Slow every page transition right down and photograph the middle of it, to see what is on screen while it runs.
+    await page.evaluate(() => { const sheet = new CSSStyleSheet(); sheet.replaceSync('::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 8s !important; }'); document.adoptedStyleSheets.push(sheet) })
+    await page.getByRole('button', { name: 'Today', exact: true }).click()
+    await page.waitForTimeout(1500)
+    await page.screenshot({ path: join(out, 'vt-mid-tab.png') })
+    await page.waitForTimeout(9000)
+    await page.getByRole('button', { name: 'Runs', exact: true }).click()
+    await page.waitForTimeout(9000)
+    await page.locator('button.row').first().click()
+    await page.waitForTimeout(1500)
+    await page.screenshot({ path: join(out, 'vt-mid-push.png') })
+  }
   console.log('saved to', out)
 } finally {
   await context.close(); site.server.close(); rmSync(work, { recursive: true, force: true })

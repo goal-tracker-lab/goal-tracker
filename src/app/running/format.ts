@@ -12,6 +12,19 @@ export function pace(minutesPerMile: number | undefined): string {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')} /mi`
 }
 
+/** A pace split into its number and unit, so a screen can set the unit small; no unit when there is no pace. */
+export function paceParts(minutesPerMile: number | undefined): { value: string; unit: string } {
+  const text = pace(minutesPerMile)
+  return text === empty ? { value: empty, unit: '' } : { value: text.replace(' /mi', ''), unit: '/mi' }
+}
+
+/** How full a goal's ring is: a finished goal or a reached target is full; no target or no data yet is empty. */
+export function goalFraction(status: Goal['status'], progress: Progress): number {
+  if (status === 'done') return 1
+  if (progress.state !== 'in-progress') return 0
+  return progress.reached ? 1 : progress.fraction ?? 0
+}
+
 export function duration(seconds: number | undefined): string {
   if (seconds === undefined || !Number.isFinite(seconds) || seconds < 0) return empty
   const total = Math.round(seconds)
@@ -32,6 +45,17 @@ export function dayLabel(day: string): string {
   const date = new Date(`${day}T00:00:00Z`)
   if (Number.isNaN(date.getTime())) return day
   return `${days[date.getUTCDay()]}, ${months[date.getUTCMonth()]} ${date.getUTCDate()}`
+}
+
+const longDays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+const longMonths = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+/** `Sunday, December 27` from `2026-12-27`. */
+export function longDay(day: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return day
+  const date = new Date(`${day}T00:00:00Z`)
+  if (Number.isNaN(date.getTime())) return day
+  return `${longDays[date.getUTCDay()]}, ${longMonths[date.getUTCMonth()]} ${date.getUTCDate()}`
 }
 
 export interface MetricInfo { key: string; label: string; unit: string; better: 'increase' | 'decrease'; digits: number }

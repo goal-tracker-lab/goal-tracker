@@ -28,9 +28,11 @@ Browser-level checks (WebKit through Playwright; each starts its own relay and s
 ```
 node scripts/run-evolu-contract.mjs     # the storage contract against real Evolu, two devices and a relay
 node scripts/run-app-e2e.mjs            # the built app end to end, two devices, offline, content security policy
+AXE_PATH=/path/to/axe.min.js node scripts/run-ui-e2e.mjs   # sheets, focus, motion preferences, layout at 5 widths, axe-core scan (AXE_PATH optional)
 npm run check:static                    # works as plain static files under a sub-path, no special headers
 node scripts/run-ios-sim.mjs <folder>   # real iOS Safari in the Xcode Simulator, paired with a desktop device
-node scripts/screenshots.mjs <folder>   # screenshots of every screen (DARK=1 for dark mode)
+node scripts/screenshots.mjs <folder>   # screenshots of every screen (FULL=1 full page, WAIT=ms to let motion settle)
+npm run check:contrast                  # every text/background pair in the design tokens against WCAG AA
 ```
 
 Design notes and decisions are in `docs/superpowers/specs/`.

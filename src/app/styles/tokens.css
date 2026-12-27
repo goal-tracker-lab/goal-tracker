@@ -1,0 +1,61 @@
+/* Night track: always dark. Colours were chosen in OKLCH and written as hex so scripts/check-contrast.mjs can verify
+   them. Every text/background pair used by the app is listed in that script. */
+:root {
+  color-scheme: dark;
+
+  --bg: #080d11;
+  --text: #eef3f5;
+  --muted: #ccd8dd;
+  --accent: #6ee7c4;
+  --on-accent: #06251c;
+  --danger: #ffbdb6;
+  --on-danger: #2a0a07;
+  --warn: #f6c35b;
+
+  /* Surfaces are translucent whites over the atmosphere, so a glow shows through a card a little. */
+  --card: rgba(255, 255, 255, .06);
+  --card-raised: rgba(255, 255, 255, .10);
+  --field: rgba(255, 255, 255, .075);
+  --line: rgba(255, 255, 255, .11);
+  --line-strong: rgba(255, 255, 255, .22);
+  --outline: rgba(255, 255, 255, .58);   /* the edge of a control you tap or type in: 3:1 against what is behind it */
+  --sheet: #121a20;               /* sheets are opaque: they sit above everything */
+  --chrome: rgba(22, 29, 35, .86);
+
+  /* Heart-rate zones 1 to 5. Order and number carry the meaning; colour is the second channel. */
+  --z1: #7a9ef6; --z2: #5bd47a; --z3: #ecc94b; --z4: #f59a45; --z5: #f47d88;
+
+  /* Atmosphere: the hue follows the training phase (set on <html data-phase>). */
+  --glow-1: rgba(52, 211, 173, .22);
+  --glow-2: rgba(99, 102, 241, .16);
+  --glow-3: rgba(244, 114, 60, .09);
+
+  --r-card: 22px; --r-inner: 14px; --r-pill: 999px;
+  --gap: 12px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --tab-h: 64px;
+
+  /* Springs sampled into linear() (damped oscillators). Each lands exactly on 1. */
+  --spring-smooth: linear(0, 0.0252, 0.0864, 0.1668, 0.2554, 0.3451, 0.4312, 0.5111, 0.5836, 0.6481, 0.7047, 0.7539, 0.7962, 0.8323, 0.863, 0.8888, 0.9105, 0.9287, 0.9438, 0.9563, 0.9667, 0.9753, 0.9823, 0.9882, 0.9929, 0.9968, 1);
+  --spring-snappy: linear(0, 0.0253, 0.0883, 0.1732, 0.2686, 0.3664, 0.4612, 0.5495, 0.6292, 0.6994, 0.76, 0.8114, 0.8541, 0.8892, 0.9174, 0.9397, 0.9572, 0.9705, 0.9804, 0.9876, 0.9928, 0.9962, 0.9984, 0.9996, 1.0002, 1.0002, 1);
+  --spring-bouncy: linear(0, 0.0257, 0.0913, 0.1822, 0.2866, 0.3956, 0.5023, 0.6023, 0.6924, 0.7712, 0.8379, 0.8927, 0.9364, 0.97, 0.9947, 1.0119, 1.0229, 1.0288, 1.031, 1.0303, 1.0276, 1.0236, 1.0189, 1.0139, 1.0089, 1.0042, 1);
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --ease-in: cubic-bezier(.4, 0, 1, 1);
+  --dur-fast: 160ms; --dur-std: 280ms; --dur-slow: 420ms;
+}
+
+/* The glow colours can change smoothly when the phase changes. */
+@property --glow-1 { syntax: '<color>'; inherits: true; initial-value: rgba(52, 211, 173, .22); }
+@property --glow-2 { syntax: '<color>'; inherits: true; initial-value: rgba(99, 102, 241, .16); }
+
+html[data-phase='rebound'] { --glow-1: rgba(70, 150, 255, .22); --glow-2: rgba(52, 211, 173, .12); }
+html[data-phase='build']   { --glow-1: rgba(52, 211, 173, .22); --glow-2: rgba(99, 102, 241, .16); }
+html[data-phase='sharpen'] { --glow-1: rgba(245, 158, 66, .20); --glow-2: rgba(240, 97, 109, .13); }
+
+@media (prefers-contrast: more) {
+  :root {
+    --muted: #d6dfe3; --card: rgba(255, 255, 255, .10); --line: rgba(255, 255, 255, .36);
+    --line-strong: rgba(255, 255, 255, .6); --chrome: #161d23;
+  }
+}

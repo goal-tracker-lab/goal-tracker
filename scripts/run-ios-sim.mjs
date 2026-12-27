@@ -106,7 +106,7 @@ try {
   writeFileSync(join(phoneDist, 'selftest-config.js'), `window.__ST_LOG=${JSON.stringify('http://127.0.0.1:' + ctlPort)};window.__ST_RELAY=${JSON.stringify(relayUrl)};`)
   cpSync(join(root, 'scripts/ios-sim/selftest.js'), join(phoneDist, 'selftest.js'))
   const html = readFileSync(join(phoneDist, 'index.html'), 'utf8')
-  writeFileSync(join(phoneDist, 'index.html'), html.replace('<head>', '<head><script src="./selftest-config.js"></script><script src="./selftest.js"></script>'))
+  writeFileSync(join(phoneDist, 'index.html'), html.replace('<head>', '<head><script src="./selftest-config.js"></script><script src="./selftest.js"></script>').replace("connect-src 'self'", `connect-src 'self' http://127.0.0.1:${ctlPort}`))
   const worker = readFileSync(join(phoneDist, 'sw.js'), 'utf8')
   if (!worker.includes('const FILES = [')) throw new Error('could not find the file list in sw.js')
   writeFileSync(join(phoneDist, 'sw.js'), worker.replace('const FILES = [', 'const FILES = ["selftest-config.js","selftest.js",'))
@@ -115,6 +115,9 @@ try {
   servers.push(phoneSite.server, desktopSite.server)
 
   spawnSync('xcrun', ['simctl', 'terminate', UDID, 'com.apple.mobilesafari'])
+  await sleep(1500)
+  spawnSync('xcrun', ['simctl', 'launch', UDID, 'com.apple.mobilesafari']) // openurl alone can fail to start a stopped Safari
+  await sleep(4000)
   const address = `http://localhost:${phoneSite.port}/goal-tracker/#selftest`
   log('opening', address, 'in the simulator')
   const open = spawnSync('xcrun', ['simctl', 'openurl', UDID, address], { encoding: 'utf8' })

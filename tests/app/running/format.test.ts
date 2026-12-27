@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayLabel, duration, metricInfo, pace, miles, progressText } from '../../../src/app/running/format.ts'
+import { dayLabel, duration, longDay, metricInfo, pace, miles, progressText, goalFraction, paceParts } from '../../../src/app/running/format.ts'
 
 describe('running formats', () => {
   it('shows pace as minutes and seconds per mile', () => {
@@ -25,6 +25,11 @@ describe('running formats', () => {
     expect(dayLabel('2027-01-01')).toBe('Fri, Jan 1')
     expect(dayLabel('not a day')).toBe('not a day')
   })
+  it('writes the whole weekday and month for a screen header, from the calendar day without time zone drift', () => {
+    expect(longDay('2026-12-27')).toBe('Sunday, December 27')
+    expect(longDay('2027-01-01')).toBe('Friday, January 1')
+    expect(longDay('nonsense')).toBe('nonsense')
+  })
   it('knows every metric a goal can track, with a label, a unit and which way is better', () => {
     for (const key of ['run.miles', 'run.pace', 'run.avgHr', 'run.steadyAvgHr', 'run.steadyDrift', 'run.steadyEfficiency', 'run.recovery1', 'run.recovery2', 'run.pctZone2', 'run.restingHr']) {
       const info = metricInfo(key)
@@ -42,5 +47,31 @@ describe('running formats', () => {
     expect(progressText(goal, { state: 'in-progress', points: 3, baseline: 2, latest: 3, best: 3.1, reached: false, remaining: 3.1, fraction: 0.26 })).toBe('Best 3.10 mi · 3.10 mi to go')
     expect(progressText(goal, { state: 'in-progress', points: 3, baseline: 2, latest: 6.5, best: 6.5, reached: true, remaining: 0, fraction: 1 })).toBe('Reached: 6.50 mi')
     expect(progressText({ ...goal, target: null }, { state: 'in-progress', points: 1, baseline: 2, latest: 2, best: 2, reached: false })).toBe('Latest 2.00 mi')
+  })
+})
+
+describe('paceParts', () => {
+  it('splits a pace into its number and unit so the unit can be set small', () => {
+    expect(paceParts(7 + 4 / 60)).toEqual({ value: '7:04', unit: '/mi' })
+  })
+  it('has no unit when there is no pace, so a dash is never followed by /mi', () => {
+    expect(paceParts(undefined)).toEqual({ value: '—', unit: '' })
+    expect(paceParts(0)).toEqual({ value: '—', unit: '' })
+  })
+})
+
+describe('goalFraction', () => {
+  const inProgress = (over: object) => ({ state: 'in-progress', points: 3, baseline: 1, latest: 2, best: 2, reached: false, ...over }) as never
+  it('is full for a finished goal and for a reached target', () => {
+    expect(goalFraction('done', { state: 'no-data' })).toBe(1)
+    expect(goalFraction('active', inProgress({ reached: true, fraction: 1 }))).toBe(1)
+  })
+  it('follows the measured fraction while a goal is in progress', () => {
+    expect(goalFraction('active', inProgress({ fraction: 0.4 }))).toBe(0.4)
+  })
+  it('is empty with no target, no data, or a dropped goal that never got going', () => {
+    expect(goalFraction('active', inProgress({}))).toBe(0)
+    expect(goalFraction('active', { state: 'no-data' })).toBe(0)
+    expect(goalFraction('dropped', { state: 'no-data' })).toBe(0)
   })
 })

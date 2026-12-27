@@ -12,7 +12,9 @@
     "check:static": "node scripts/check-static-hosting.mjs",
     "dev": "vite",
     "build": "vite build",
-    "test:app": "node scripts/run-app-e2e.mjs"
+    "test:app": "node scripts/run-app-e2e.mjs",
+    "check:contrast": "node scripts/check-contrast.mjs",
+    "test:ui": "node scripts/run-ui-e2e.mjs"
   },
   "dependencies": {
     "@evolu/common": "8.30.0",

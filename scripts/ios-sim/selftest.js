@@ -22,7 +22,7 @@
     }
   }
   const visible = el => !!el && el.getClientRects().length > 0
-  const button = name => [...document.querySelectorAll('button')].find(b => visible(b) && b.textContent.trim() === name)
+  const button = name => [...document.querySelectorAll('button')].find(b => visible(b) && (b.textContent.trim() === name || b.getAttribute('aria-label') === name))
   const clickButton = async name => { const b = await waitFor(() => button(name), 'button ' + name); b.click(); await sleep(50) }
   const field = label => {
     const l = [...document.querySelectorAll('label')].find(x => x.textContent.trim().startsWith(label))
@@ -94,6 +94,7 @@
     await shot('04-today-empty'); await audit('today-empty')
 
     await tab('Runs')
+    await clickButton('Import')
     await waitFor(() => document.querySelector('[data-testid=import-file]'), 'import input')
     const input = document.querySelector('[data-testid=import-file]')
     const dt = new DataTransfer(); dt.items.add(new File([hae()], 'runs.json', { type: 'application/json' }))
@@ -104,7 +105,7 @@
     document.querySelector('button.row').click()
     await waitFor(() => document.querySelector('svg.chart'), 'run chart')
     await shot('06-run-detail'); await audit('run-detail')
-    await clickButton('‹ Runs')
+    await clickButton('Back to Runs')
 
     await clickButton('Log a treadmill run by hand')
     await fill('Minutes', '25'); await fill('Miles', '2.5')
@@ -128,9 +129,9 @@
     await fill('Start date', '2026-12-07')
     await clickButton('Start the plan')
     await waitFor(() => /week \d of 8/.test(text()), 'plan started')
-    const box = await waitFor(() => document.querySelector('details[open] input[type=checkbox]'), 'a session checkbox')
+    const box = await waitFor(() => document.querySelector('input[type=checkbox][aria-label$=" done"]'), 'a session checkbox')
     box.click()
-    await waitFor(() => document.querySelector('details[open] input[type=checkbox]').checked, 'session ticked')
+    await waitFor(() => document.querySelector('input[type=checkbox][aria-label$=" done"]').checked, 'session ticked')
     await shot('11-plan'); await audit('plan')
 
     await tab('Today')

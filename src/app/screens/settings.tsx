@@ -3,19 +3,20 @@ import { importSnapshot, parseSnapshot, type Snapshot } from '../../backup/snaps
 import { useApp, useData } from '../context.ts'
 import { zoneBounds } from '../../running/metrics.ts'
 import { loadSettings, saveSettings } from '../running/model.ts'
-import { Show, today } from '../ui.tsx'
+import { Sheet } from '../sheet.tsx'
+import { useToast } from '../toast.tsx'
+import { Screen, Show, today } from '../ui.tsx'
 import { backupFileName, describeError, localDay } from '../format.ts'
 
 export function Settings() {
   return (
-    <>
-      <h1>Settings</h1>
-      <Sync />
+    <Screen title="Settings">
       <RunningSettings />
-      <Recovery />
       <Backup />
+      <Sync />
+      <Recovery />
       <DeleteData />
-    </>
+    </Screen>
   )
 }
 
@@ -96,9 +97,9 @@ function Backup() {
           setMessage(describeError(e))
         }
       }}>Download backup</button>
-      <label class="file">
+      <label class="filebutton secondary">
         Restore from a backup file
-        <input type="file" accept="application/json,.json" onChange={async e => {
+        <input type="file" class="sr-only" accept="application/json,.json" onChange={async e => {
           const input = e.currentTarget as HTMLInputElement
           const file = input.files?.[0]
           input.value = ''
@@ -129,26 +130,32 @@ function DeleteData() {
   const [open, setOpen] = useState(false)
   const [typed, setTyped] = useState('')
   const [error, setError] = useState('')
+  const [deleting, setDeleting] = useState(false)
   return (
     <section aria-labelledby="delete-h">
       <h2 id="delete-h">Delete data on this device</h2>
-      {!open ? <button class="danger" onClick={() => setOpen(true)}>Delete data on this device…</button> : (
-        <>
-          <p>This removes everything stored here and signs this device out.
-            {relayUrl ? ' Changes that have not synced yet are lost; other devices and the relay keep their copies.'
-              : ' You are not syncing, so this device holds the only copy: download a backup first.'}
-          </p>
-          <label>
-            Type delete to confirm
-            <input autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck={false} value={typed}
-              onInput={e => setTyped((e.currentTarget as HTMLInputElement).value)} />
-          </label>
-          {error && <p class="error" role="alert">{error}</p>}
-          <button class="danger" disabled={typed.trim().toLowerCase() !== 'delete'} onClick={async () => {
-            try { await tracker.deleteLocalData() } catch (e) { setError(describeError(e)) }
-          }}>Delete everything on this device</button>
-          <button onClick={() => { setOpen(false); setTyped('') }}>Cancel</button>
-        </>
+      <p class="muted">Removes everything stored here and signs this device out.</p>
+      <button class="danger" onClick={() => setOpen(true)}>Delete data on this device…</button>
+      {open && (
+        <Sheet title="Delete data?" onClose={() => { setOpen(false); setTyped(''); setError(''); setDeleting(false) }}>{({ close }) => (
+          <>
+            <p>This removes everything stored here and signs this device out.
+              {relayUrl ? ' Changes that have not synced yet are lost; other devices and the relay keep their copies.'
+                : ' You are not syncing, so this device holds the only copy: download a backup first.'}
+            </p>
+            <label>
+              Type delete to confirm
+              <input autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck={false} value={typed}
+                onInput={e => setTyped((e.currentTarget as HTMLInputElement).value)} />
+            </label>
+            {error && <p class="error" role="alert">{error}</p>}
+            <button class="danger" disabled={deleting || typed.trim().toLowerCase() !== 'delete'} onClick={async () => {
+              setDeleting(true)
+              try { await tracker.deleteLocalData() } catch (e) { setError(describeError(e)); setDeleting(false) }
+            }}>Delete everything on this device</button>
+            <button onClick={close}>Cancel</button>
+          </>
+        )}</Sheet>
       )}
     </section>
   )
@@ -157,8 +164,8 @@ function DeleteData() {
 function RunningSettings() {
   const { tracker } = useApp()
   const settings = useData(({ domain }) => loadSettings(domain, today()))
+  const toast = useToast()
   const [message, setMessage] = useState('')
-  const [failed, setFailed] = useState(false)
   return (
     <section aria-labelledby="running-h">
       <h2 id="running-h">Running</h2>
@@ -175,8 +182,8 @@ function RunningSettings() {
               // Empty goes back to automatic; nothing is written when it was automatic already.
               ...(given === 4 ? { manual: cutoffs.map(Number) as [number, number, number, number] } : value.manual ? { manual: null } : {}),
             })
-            setFailed(false); setMessage('Saved.')
-          } catch (err) { setFailed(true); setMessage(describeError(err)) }
+            setMessage(''); toast('Saved')
+          } catch (err) { setMessage(describeError(err)) }
         }}>
           <p class="muted">Heart-rate zones are worked out from these. A run keeps the zones it was first imported with.</p>
           <div class="two">
@@ -195,8 +202,8 @@ function RunningSettings() {
               </div>
             )
           })()}
-          {message && <p class={failed ? 'error' : ''} role={failed ? 'alert' : 'status'}>{message}</p>}
-          <button type="submit">Save running settings</button>
+          {message && <p class="error" role="alert">{message}</p>}
+          <button class="primary" type="submit">Save running settings</button>
         </form>
       )}</Show>
     </section>

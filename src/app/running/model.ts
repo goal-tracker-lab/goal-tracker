@@ -154,6 +154,16 @@ export async function startPlan(domain: Domain, startDay: string): Promise<void>
   await applyTemplate(domain, { goalId, template: eightWeekRebuild, startDay: goal?.startDay ?? startDay })
 }
 
+export type Phase = 'rebound' | 'build' | 'sharpen'
+
+/** The phase of the plan this week falls in; it sets the colour of the light behind the app. Nothing without a plan. */
+export async function loadPhase(domain: Domain, today: string): Promise<Phase | undefined> {
+  const goal = await planGoal(domain)
+  if (!goal) return undefined
+  const phase = eightWeekRebuild.phases[weekFor(goal.startDay, today, eightWeekRebuild.weeks) - 1]
+  return phase?.toLowerCase() as Phase | undefined
+}
+
 export async function loadPlanView(domain: Domain, settings: Settings, today: string): Promise<PlanView> {
   const goal = await planGoal(domain)
   if (!goal) return { state: 'none' }

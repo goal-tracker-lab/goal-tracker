@@ -14,7 +14,7 @@ export function Welcome({ device, onReady }: Props) {
   if (mode === 'new') return <StartNew device={device} onReady={onReady} onBack={() => setMode('choose')} />
   if (mode === 'add') return <AddDevice device={device} onReady={onReady} onBack={() => setMode('choose')} />
   return (
-    <main class="center">
+    <main class="center page">
       <h1>Goal Tracker</h1>
       <p>Track goals and training. Everything works offline and stays on your devices, encrypted if you sync.</p>
       {needsHomeScreenHint(platformFacts()) && (
@@ -50,7 +50,7 @@ function StartNew({ device, onReady, onBack }: Props & { onBack(): void }) {
 
   if (step === 'show') {
     return (
-      <main>
+      <main class="page">
         <h1>Your recovery phrase</h1>
         <p>These 24 words are the only way to get your data onto a new phone or back after losing this one. Write them down and keep them somewhere safe. Anyone who has them can read and change your data; no one can reset them for you.</p>
         <ol class="phrase" data-testid="phrase">
@@ -62,7 +62,7 @@ function StartNew({ device, onReady, onBack }: Props & { onBack(): void }) {
     )
   }
   return (
-    <main>
+    <main class="page">
       <h1>Check your copy</h1>
       <p>Type the words you wrote down.</p>
       <form id="confirm-words" onSubmit={e => { e.preventDefault(); submit() }}>
@@ -88,7 +88,7 @@ function AddDevice({ device, onReady, onBack }: Props & { onBack(): void }) {
   const [relay, setRelay] = useState('')
   const [error, setError] = useState('')
   return (
-    <main>
+    <main class="page">
       <h1>Add this device</h1>
       <p>Type the 24-word recovery phrase from your first device and the address of your sync relay. This device then downloads your data from it.</p>
       <label>

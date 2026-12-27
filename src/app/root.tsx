@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { openTracker } from '../evolu/tracker.ts'
 import { createDeviceSettings } from './device.ts'
+import { Atmosphere } from './atmosphere.tsx'
 import { App, type AppContext } from './context.ts'
 import { describeError } from './format.ts'
 import { Shell } from './screens/shell.tsx'
@@ -15,6 +16,10 @@ type Boot =
   | { state: 'ready'; context: AppContext }
 
 export function Root() {
+  return <><Atmosphere /><Screens /></>
+}
+
+function Screens() {
   const device = useMemo(() => createDeviceSettings(localStorage), [])
   const [boot, setBoot] = useState<Boot>(() => {
     const identity = device.identity()

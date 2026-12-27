@@ -38,11 +38,11 @@ function serviceWorker(): Plugin {
 /**
  * GitHub Pages cannot send headers, so the content security policy goes in a meta tag of the built page (not in dev,
  * where Vite injects inline scripts). Everything the app loads is its own file; the only network use is the user's
- * relay (wss://, or ws:// to this computer for testing). Wasm needs 'wasm-unsafe-eval'. No inline script or style element; style attributes are allowed (the progress bars set a width) because they cannot run code.
+ * relay (wss://, or ws:// to this computer for testing). Wasm needs 'wasm-unsafe-eval'. No inline script, style element or style attribute: the app sets styles through the CSSOM, which the policy does not restrict.
  */
 const policy = [
   "default-src 'self'", "script-src 'self' 'wasm-unsafe-eval'", "worker-src 'self'",
-  "connect-src 'self' wss: ws://localhost:* ws://127.0.0.1:*", "img-src 'self' data: blob:", "style-src 'self'", "style-src-attr 'unsafe-inline'",
+  "connect-src 'self' wss: ws://localhost:* ws://127.0.0.1:*", "img-src 'self' data: blob:", "style-src 'self'",
   "manifest-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'none'",
 ].join('; ')
 function contentSecurityPolicy(): Plugin {

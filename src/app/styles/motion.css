@@ -1,0 +1,48 @@
+/* ---- how screens arrive ----
+   A screen's title is there at once; its data blocks rise in a few frames later, one after another. */
+@keyframes rise { from { opacity: 0; translate: 0 14px; } }
+.reveal > :not(dialog) { animation: rise var(--dur-slow) var(--spring-smooth) backwards; }
+.reveal > :nth-child(2):not(dialog) { animation-delay: 45ms; }
+.reveal > :nth-child(3):not(dialog) { animation-delay: 90ms; }
+.reveal > :nth-child(4):not(dialog) { animation-delay: 135ms; }
+.reveal > :nth-child(n+5):not(dialog) { animation-delay: 180ms; }
+
+/* ---- view transitions (same document; the helper in motion.ts sets html[data-vt] and the .vt-live class) ----
+   Chrome keeps its own layer so it does not slide with the page. */
+html.vt-live .tabs { view-transition-name: tabs; }
+html.vt-live .tabs, html.vt-live .toast { -webkit-backdrop-filter: none; backdrop-filter: none; background: #161d23; } /* blur drops during a transition (WebKit 302256) */
+html.vt-live .tabs .pill { transition: none; }
+::view-transition { pointer-events: none; }
+::view-transition-group(tabs) { animation-duration: 0s; }
+::view-transition-old(tabs) { animation: none; opacity: 0; }
+::view-transition-new(tabs) { animation: none; }
+
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-fade-in { from { opacity: 0; } }
+@keyframes vt-from-right { from { translate: 18px 0; opacity: 0; } }
+@keyframes vt-from-left { from { translate: -18px 0; opacity: 0; } }
+@keyframes vt-slide-in { from { translate: 100% 0; } }
+@keyframes vt-slide-out { to { translate: 100% 0; } }
+@keyframes vt-recede { to { translate: -26% 0; filter: brightness(.55); } }
+@keyframes vt-return { from { translate: -26% 0; filter: brightness(.55); } }
+
+/* Tabs: the old page fades while the new one slides in from the side the tab lies on. */
+html[data-vt='tab-forward']::view-transition-old(root), html[data-vt='tab-back']::view-transition-old(root) { animation: vt-fade-out 140ms var(--ease-in) both; }
+html[data-vt='tab-forward']::view-transition-new(root) { animation: vt-from-right var(--dur-slow) var(--spring-smooth) both; }
+html[data-vt='tab-back']::view-transition-new(root) { animation: vt-from-left var(--dur-slow) var(--spring-smooth) both; }
+/* Push and pop: the page underneath recedes and dims, the other slides over it. */
+html[data-vt='push']::view-transition-old(root) { animation: vt-recede 420ms var(--spring-smooth) both; }
+html[data-vt='push']::view-transition-new(root) { animation: vt-slide-in 420ms var(--spring-smooth) both; box-shadow: -14px 0 30px rgba(0, 0, 0, .4); }
+html[data-vt='pop']::view-transition-old(root) { animation: vt-slide-out 360ms var(--ease-out) both; z-index: 2; box-shadow: -14px 0 30px rgba(0, 0, 0, .4); }
+html[data-vt='pop']::view-transition-new(root) { animation: vt-return 360ms var(--ease-out) both; }
+html[data-vt='fade']::view-transition-old(root) { animation: vt-fade-out 120ms var(--ease-in) both; }
+html[data-vt='fade']::view-transition-new(root) { animation: vt-fade-in 220ms var(--ease-out) both; }
+
+/* Reduced motion: no travel and no springs, only short fades. */
+@media (prefers-reduced-motion: reduce) {
+  .reveal > :not(dialog), .reveal > :nth-child(n):not(dialog) { animation: none; }
+  .tabs .pill, .tabs, .toast, .bar span, .ring .fg, button, .check input { transition-duration: .01ms !important; }
+  html[data-vt]::view-transition-old(root) { animation: vt-fade-out 120ms linear both !important; }
+  html[data-vt]::view-transition-new(root) { animation: vt-fade-in 160ms linear both !important; box-shadow: none !important; }
+  @supports (animation-timeline: scroll()) { .atmos i { animation: none; } }
+}

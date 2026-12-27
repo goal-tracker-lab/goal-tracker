@@ -8,7 +8,7 @@ export function Damaged({ device, onReady }: { device: ReturnType<typeof createD
   const [error, setError] = useState('')
   const [otherOwner, setOtherOwner] = useState(false)
   return (
-    <main>
+    <main class="page">
       <h1>This device lost its key</h1>
       <p>The stored key on this device is damaged, so your data cannot be opened. Your recovery phrase brings it back. Nothing has been deleted.</p>
       <label>
