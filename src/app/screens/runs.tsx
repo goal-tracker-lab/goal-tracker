@@ -134,7 +134,7 @@ function RunBody({ id, value, onBack }: { id: string; value: RunDetailData; onBa
         {recovery && <><dt>Recovery</dt><dd>{recovery}</dd></>}
         {row.cadence !== undefined && <><dt>Cadence</dt><dd>{Math.round(row.cadence)} spm</dd></>}
         {row.steady && <><dt>Steady window</dt><dd>{Math.round(row.steady.avg)} bpm · drift {row.steady.drift.toFixed(1)}% · efficiency {row.steady.efficiency.toFixed(2)}</dd></>}
-        {row.pctZone2 !== undefined && <><dt>Zone 2</dt><dd>{Math.round(row.pctZone2)}%</dd></>}
+        {row.pctZone2 !== undefined && <><dt>Zone 2</dt><dd>{Math.round(row.pctZone2)}%{row.zones?.unclassified ? ' of classified time' : ''}</dd></>}
       </dl>
       {row.steadyNote && <p class="muted" data-testid="steady-note">{row.steadyNote}</p>}
       {zones && row.zones && (
@@ -150,7 +150,9 @@ function RunBody({ id, value, onBack }: { id: string; value: RunDetailData; onBa
               </li>
             ))}
           </ul>
-          {row.zones.unclassified >= 60 && <p class="muted">No heart-rate reading for {duration(row.zones.unclassified)} of the run.</p>}
+          {row.zones.unclassified > 0 && (
+            <p class="muted">{duration(zones.reduce((sum, zone) => sum + zone.seconds, 0))} classified · {duration(row.zones.unclassified)} unclassified from this import.</p>
+          )}
         </section>
       )}
       {chart.points.length > 1 && (

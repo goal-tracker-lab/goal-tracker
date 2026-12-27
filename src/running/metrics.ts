@@ -26,6 +26,7 @@ export type SteadyResult =
   | { state: 'unavailable'; reason: 'paused'; pausedSeconds: number }
 
 export const maxGap = (run: Pick<RunFacts, 'minuteBuckets'>) => (run.minuteBuckets ? 75 : 25)
+export const minimumHrCoverage = 0.8
 /** Seconds of tolerated difference between active and wall-clock time before pauses are assumed. */
 const pauseTolerance = 3
 const minimumWindow = 600
@@ -51,6 +52,11 @@ export function intervals(points: Point[], gap: number) {
   })
 }
 
+export function coveredHrSeconds(points: Point[], elapsed: number, gap: number) {
+  return intervals(points, gap).reduce((sum, span) =>
+    sum + Math.max(0, Math.min(span.to, elapsed) - Math.max(span.from, 0)), 0)
+}
+
 export function estimateZones(run: RunFacts, bounds: Bounds) {
   const zones: Zones = [0, 0, 0, 0, 0]
   for (const span of intervals(run.hr, maxGap(run))) {
@@ -71,7 +77,7 @@ function windowMean(spans: ReturnType<typeof intervals>, from: number, to: numbe
     sum += span.bpm * seconds
     covered += seconds
   }
-  if (covered >= 0.8 * (to - from)) return sum / covered
+  if (covered >= minimumHrCoverage * (to - from)) return sum / covered
 }
 
 /**

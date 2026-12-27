@@ -124,6 +124,21 @@ describe('parseApple: heart rate', () => {
     const records = hrRecord(10, 150, 'Apple Watch') + hrRecord(10, 99, 'iPhone') + hrRecord(20, 99, 'iPhone')
     expect(((await parse(wrap(records + workout()))).runs[0]!.traces.hr)).toEqual([{ t: 10, bpm: 150 }])
   })
+  it('keeps a complete workout trace when the named source only recorded recovery', async () => {
+    const hr = Array.from({ length: 361 }, (_, i) => hrRecord(i * 5, 145, 'Watch workout sensor'))
+    const records = hr.reverse().join('') + hrRecord(1860, 127)
+    const run = (await parse(wrap(records + workout()))).runs[0]!
+    expect(run.traces.hr).toHaveLength(361)
+    expect(run.traces.hr.at(-1)).toEqual({ t: 1800, bpm: 145 })
+    expect(run.traces.recovery).toEqual([{ t: 60, bpm: 127 }])
+  })
+  it('chooses workout time covered over the number of clustered readings', async () => {
+    const partial = Array.from({ length: 401 }, (_, i) => hrRecord(i, 130))
+    const complete = Array.from({ length: 181 }, (_, i) => hrRecord(i * 10, 145, 'Workout sensor'))
+    const run = (await parse(wrap(partial.join('') + complete.join('') + workout()))).runs[0]!
+    expect(run.traces.hr).toHaveLength(181)
+    expect(run.traces.hr.at(-1)).toEqual({ t: 1800, bpm: 145 })
+  })
   it('uses the only source that has readings when it is not the workout’s own (third-party apps)', async () => {
     const records = hrRecord(10, 150, 'Strava') + hrRecord(20, 152, 'Strava')
     expect(((await parse(wrap(records + workout({ sourceName: 'Runna' }))).then(b => b.runs[0]!.traces.hr)))).toEqual([{ t: 10, bpm: 150 }, { t: 20, bpm: 152 }])

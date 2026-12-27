@@ -1,7 +1,7 @@
 import type { Domain, Observation } from '../domain.ts'
 import { SeriesIncompleteError, SeriesMismatchError } from '../domain.ts'
 import { finalizeRun, type RestingDay, type RunBatch, type RunRecord } from './batch.ts'
-import { boundsFor, type Settings, type RunFacts, type Zones } from './metrics.ts'
+import { boundsFor, coveredHrSeconds, maxGap, minimumHrCoverage, type Settings, type RunFacts, type Zones } from './metrics.ts'
 import { decodeTraces, encodeTraces, type Traces } from './traces.ts'
 
 export const runDomain = 'running'
@@ -55,13 +55,20 @@ async function readTraces(domain: Domain, id: string): Promise<StoredTraces> {
 }
 
 /**
- * Chooses which heart-rate and recovery traces to keep when a run is imported again: never fewer points
- * than before, and never per-minute readings over a finer trace that is at least as long.
+ * An Apple workout trace that covers most of the run beats a partial trace, even with fewer samples.
+ * Otherwise preserve the preference for more readings and the finer trace when counts are tied.
  */
 function chooseTraces(old: { traces: Traces; minuteBuckets?: boolean } | undefined, fresh: RunRecord) {
   if (!old) return { traces: fresh.traces, minuteBuckets: fresh.minuteBuckets }
-  const keepHr = !fresh.traces.hr.length || (old.traces.hr.length >= fresh.traces.hr.length &&
+  let keepHr = !fresh.traces.hr.length || (old.traces.hr.length >= fresh.traces.hr.length &&
     ((fresh.minuteBuckets && !old.minuteBuckets) || old.traces.hr.length > fresh.traces.hr.length))
+  if (fresh.origin === 'apple') {
+    const elapsed = (fresh.end - fresh.start) / 1000
+    const required = elapsed * minimumHrCoverage
+    const oldCoversRun = coveredHrSeconds(old.traces.hr, elapsed, maxGap(old)) >= required
+    const freshCoversRun = coveredHrSeconds(fresh.traces.hr, elapsed, maxGap(fresh)) >= required
+    if (oldCoversRun !== freshCoversRun) keepHr = oldCoversRun
+  }
   const keepRecovery = old.traces.recovery.length > fresh.traces.recovery.length
   return {
     traces: {

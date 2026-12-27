@@ -100,6 +100,20 @@ describe('importing a batch', () => {
     expect((await readRun(A, id))!.facts.hr).toHaveLength(400)
   })
 
+  it('repairs Apple workout coverage on re-import even when the improved trace has fewer readings', async () => {
+    const { A } = setup()
+    const sparse = record({ origin: 'apple', sourceKey: 'apple:example', traces: { hr: trace(401, 1), recovery: [] } })
+    const full = { ...sparse, traces: { hr: trace(181, 10), recovery: [] } }
+    await importBatch(A, batch([sparse]), settings)
+    const id = (await A.observations.list('running'))[0]!.id
+    await A.annotations.set(id, 'mph', 4.2)
+    expect(await importBatch(A, batch([full]), settings)).toMatchObject({ added: 0, updated: 1 })
+    await importBatch(A, batch([sparse]), settings)
+    const saved = (await readRun(A, id))!
+    expect(saved.facts.hr).toEqual(full.traces.hr)
+    expect(saved.annotations.mph).toBe(4.2)
+  })
+
   it('does not let per-minute readings replace a finer trace of equal or lower count, but a finer trace replaces per-minute ones', async () => {
     const { A } = setup()
     await importBatch(A, batch([record({ traces: { hr: trace(30, 60), recovery: [] }, minuteBuckets: true })]), settings)

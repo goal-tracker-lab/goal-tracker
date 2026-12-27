@@ -1,5 +1,6 @@
 import { SaxesParser } from 'saxes'
 import type { RestingDay, RunBatch, RunRecord } from './batch.ts'
+import { coveredHrSeconds, maxGap, minimumHrCoverage } from './metrics.ts'
 import { bpm, kcal, localDay, miles, nonnegative, timestamp } from './parse.ts'
 import { recoverySeconds, uniquePoints, type Point } from './traces.ts'
 import { appleXmlSource, maxXmlBytes } from './zip.ts'
@@ -147,6 +148,24 @@ function summarizeSteps(samples: Map<string, StepSample>) {
   return { covered, steps }
 }
 
+function chooseHeartRate(run: AppleRun) {
+  const elapsed = (run.end - run.start) / 1000
+  const sources = [...run.candidates].map(([name, points]) => {
+    const hr = uniquePoints(points.hr)
+    return { name, hr, recovery: points.recovery, covered: coveredHrSeconds(hr, elapsed, maxGap(run)) }
+  })
+  const own = sources.find(source => source.name === run.source)
+  const best = sources.sort((a, b) => b.covered - a.covered || b.hr.length - a.hr.length)[0]
+  const required = minimumHrCoverage * elapsed
+  // Keep a workout's source when it provides usable readings unless another source clearly fills its gaps.
+  // Recovery readings never count as evidence of in-workout coverage.
+  const workout = own?.hr.length && (own.covered >= required || (best?.covered ?? 0) < required) ? own : best
+  const recovery = workout?.recovery.length ? workout.recovery
+    : own?.recovery.length ? own.recovery
+      : sources.sort((a, b) => b.recovery.length - a.recovery.length)[0]?.recovery
+  return { hr: workout?.hr ?? [], recovery: uniquePoints(recovery ?? []) }
+}
+
 /**
  * Reads running workouts and daily resting heart rate from Apple Health's export (the XML, or the ZIP Health
  * produces). Two streaming passes: workouts first, then heart-rate readings matched to them by time.
@@ -260,9 +279,7 @@ export async function parseApple(file: Blob, since = '', progress: (message: str
   }
 
   const runs = ordered.map((run): RunRecord => {
-    // The run's own source when it recorded anything; otherwise whichever source has the most readings.
-    const best = run.candidates.get(run.source)
-      ?? [...run.candidates.values()].sort((a, b) => b.hr.length + b.recovery.length - (a.hr.length + a.recovery.length))[0]
+    const traces = chooseHeartRate(run)
     // Without a step statistic on the workout, cadence comes from one source's step samples (the run's own
     // source if it covers the run, else the best-covered): two devices both count steps, so they are never added.
     if (run.steps === undefined) {
@@ -276,7 +293,7 @@ export async function parseApple(file: Blob, since = '', progress: (message: str
       if (cadence !== undefined && Number.isFinite(cadence)) run.cadence = cadence
     }
     const { stepSamples: _samples, steps: _steps, source: _source, manualPausedAt: _m, motionPausedAt: _mo, pauses: _p, recoveryUntil: _r, hasDuration: _has, candidates: _candidates, ...record } = run
-    return { ...record, traces: { hr: uniquePoints(best?.hr ?? []), recovery: uniquePoints(best?.recovery ?? []) } }
+    return { ...record, traces }
   })
   return { runs, restingDays: [...days.values()].sort((x, y) => x.day.localeCompare(y.day)), ignored, skippedTypes }
 }

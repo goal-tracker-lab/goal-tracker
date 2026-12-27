@@ -79,7 +79,9 @@ const haeFile = (runs) => JSON.stringify({
 })
 const appleZip = () => {
   const t0 = Date.parse('2026-12-10T12:00:00Z')
-  const hr = Array.from({ length: 121 }, (_, i) => ` <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="Apple Watch" unit="count/min" startDate="${stamp(t0 + i * 5000)}" endDate="${stamp(t0 + i * 5000)}" value="${150 + (i % 4)}"/>\n`).join('')
+  const reading = (source, offset, bpm) => ` <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="${source}" unit="count/min" startDate="${stamp(t0 + offset)}" endDate="${stamp(t0 + offset)}" value="${bpm}"/>\n`
+  const hr = Array.from({ length: 121 }, (_, i) => reading('Watch workout sensor', i * 5000, 150 + (i % 4))).join('')
+    + reading('Apple Watch', 660_000, 130)
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<HealthData locale="en_US">\n${hr} <Workout workoutActivityType="HKWorkoutActivityTypeRunning" duration="10" durationUnit="min" sourceName="Apple Watch" startDate="${stamp(t0)}" endDate="${stamp(t0 + 600_000)}">\n  <WorkoutStatistics type="HKQuantityTypeIdentifierDistanceWalkingRunning" sum="1.2" unit="mi"/>\n </Workout>\n</HealthData>\n`
   return makeZip([{ name: 'apple_health_export/export.xml', data: xml }])
 }
@@ -263,6 +265,10 @@ try {
     await a.page.getByTestId('import-file').setInputFiles(file)
     await a.page.getByTestId('import-message').filter({ hasText: 'Added 1 run' }).waitFor({ timeout: 30_000 })
     assert((await a.page.locator('button.row').count()) === 3, 'three rows')
+    await a.page.locator('button.row').filter({ hasText: 'Thu, Dec 10' }).click()
+    await a.page.locator('svg.chart path').waitFor()
+    assert((await a.page.getByTestId('zones').locator('li').count()) === 5, 'workout samples are kept alongside recovery')
+    await a.page.getByRole('button', { name: '‹ Runs' }).click()
   })
 
   await test('runs: a file that is not a health export is explained and changes nothing', async () => {
